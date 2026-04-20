@@ -1,0 +1,434 @@
+```html
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SOUNDBOARD</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5.0.18/index.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #fdf6f0 0%, #f0e6ff 50%, #e6f7ff 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 40px 20px;
+        }
+
+        h1 {
+            font-size: 2.8rem;
+            color: #5a4a6a;
+            margin-bottom: 50px;
+            text-align: center;
+            letter-spacing: 4px;
+            text-shadow: 2px 2px 8px rgba(90, 74, 106, 0.15);
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 50px 40px;
+            max-width: 1100px;
+            width: 100%;
+            justify-items: center;
+        }
+
+        .star-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            position: relative;
+        }
+
+        .star-container:hover {
+            transform: scale(1.12);
+        }
+
+        .star-container:active {
+            transform: scale(0.96);
+        }
+
+        .star-label {
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: #4a3f55;
+            text-align: center;
+            letter-spacing: 0.5px;
+            text-transform: capitalize;
+            text-shadow: 1px 1px 3px rgba(0,0,0,0.08);
+            max-width: 180px;
+            line-height: 1.3;
+        }
+
+        .star-btn {
+            width: 130px;
+            height: 130px;
+            clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s ease, filter 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+            animation: float 3s ease-in-out infinite;
+        }
+
+        .star-btn:hover {
+            filter: brightness(1.1) drop-shadow(0 0 15px rgba(0,0,0,0.15));
+            box-shadow: 0 12px 35px rgba(0,0,0,0.15);
+        }
+
+        .star-btn.playing {
+            animation: pulse 0.8s ease-in-out infinite;
+        }
+
+        .star-icon {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            fill: rgba(255,255,255,0.85);
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.15));
+            pointer-events: none;
+            transition: transform 0.3s ease;
+        }
+
+        .star-btn:hover .star-icon {
+            transform: scale(1.15);
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-8px); }
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); filter: brightness(1.05); }
+            50% { transform: scale(1.08); filter: brightness(1.2); }
+        }
+
+        .star-container:nth-child(1) .star-btn { animation-delay: 0s; }
+        .star-container:nth-child(2) .star-btn { animation-delay: 0.3s; }
+        .star-container:nth-child(3) .star-btn { animation-delay: 0.6s; }
+        .star-container:nth-child(4) .star-btn { animation-delay: 0.9s; }
+        .star-container:nth-child(5) .star-btn { animation-delay: 1.2s; }
+        .star-container:nth-child(6) .star-btn { animation-delay: 1.5s; }
+        .star-container:nth-child(7) .star-btn { animation-delay: 1.8s; }
+        .star-container:nth-child(8) .star-btn { animation-delay: 2.1s; }
+        .star-container:nth-child(9) .star-btn { animation-delay: 2.4s; }
+        .star-container:nth-child(10) .star-btn { animation-delay: 2.7s; }
+
+        .player-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(90deg, rgba(255,255,255,0.95), rgba(245,235,255,0.95));
+            backdrop-filter: blur(12px);
+            padding: 14px 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            box-shadow: 0 -4px 20px rgba(0,0,0,0.08);
+            transform: translateY(100%);
+            transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            z-index: 100;
+        }
+
+        .player-bar.visible {
+            transform: translateY(0);
+        }
+
+        .player-bar .now-playing {
+            font-weight: 700;
+            color: #5a4a6a;
+            font-size: 1rem;
+        }
+
+        .player-bar .controls {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .player-bar button {
+            background: none;
+            border: 2px solid #b8a5c9;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+            color: #5a4a6a;
+        }
+
+        .player-bar button:hover {
+            background: #b8a5c9;
+            color: white;
+            transform: scale(1.1);
+        }
+
+        .progress-container {
+            flex: 1;
+            max-width: 300px;
+            height: 6px;
+            background: #e0d5ea;
+            border-radius: 3px;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #c4a5e0, #8ec5fc);
+            border-radius: 3px;
+            width: 0%;
+            transition: width 0.1s linear;
+        }
+
+        .time-display {
+            font-size: 0.8rem;
+            color: #7a6b8a;
+            font-weight: 600;
+            min-width: 80px;
+            text-align: center;
+        }
+
+        .sparkle {
+            position: absolute;
+            pointer-events: none;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            animation: sparkleAnim 0.6s ease-out forwards;
+        }
+
+        @keyframes sparkleAnim {
+            0% { transform: scale(1) translate(0, 0); opacity: 1; }
+            100% { transform: scale(0) translate(var(--tx), var(--ty)); opacity: 0; }
+        }
+
+        @media (max-width: 600px) {
+            h1 { font-size: 1.8rem; margin-bottom: 30px; }
+            .grid { gap: 35px 20px; grid-template-columns: repeat(2, 1fr); }
+            .star-btn { width: 100px; height: 100px; }
+            .star-icon { width: 30px; height: 30px; }
+            .star-label { font-size: 0.85rem; }
+        }
+
+        @media (max-width: 400px) {
+            .grid { grid-template-columns: repeat(2, 1fr); gap: 25px 15px; }
+        }
+    </style>
+</head>
+<body>
+
+    <h1>SOUNDBOARD</h1>
+
+    <div class="grid" id="starGrid"></div>
+
+    <div class="player-bar" id="playerBar">
+        <span class="now-playing" id="nowPlaying"></span>
+        <div class="controls">
+            <button id="prevBtn" title="Anterior">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M4 3h2v10H4V3zm10 0L6 8l8 5V3z"/></svg>
+            </button>
+            <button id="playPauseBtn" title="Pausar">
+                <svg id="pauseIcon" width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M4 2h3v12H4V2zm5 0h3v12H9V2z"/></svg>
+                <svg id="playIcon" width="16" height="16" viewBox="0 0 16 16" fill="currentColor" style="display:none"><path d="M4 2l10 6-10 6V2z"/></svg>
+            </button>
+            <button id="nextBtn" title="Siguiente">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M10 3h2v10h-2V3zM2 3l8 5-8 5V3z"/></svg>
+            </button>
+        </div>
+        <div class="progress-container" id="progressContainer">
+            <div class="progress-fill" id="progressFill"></div>
+        </div>
+        <span class="time-display" id="timeDisplay">0:00 / 0:00</span>
+    </div>
+
+    <script>
+        const items = [
+            { title: "mercadona", color: "#ffb3ba", audio: "https://archive.org/download/eleven-labs-2026-04-15-t-08-46-44-roger-laid-back-casual-resonant-pre-sp-100-s-50-sb-75-se-0-b-m-2/ElevenLabs_2026-04-15T08_46_44_Roger%20-%20Laid-Back%2C%20Casual%2C%20Resonant_pre_sp100_s50_sb75_se0_b_m2.mp3" },
+            { title: "doraemon", color: "#baffc9", audio: "https://archive.org/download/eleven-labs-2026-04-15-t-08-43-45-roger-laid-back-casual-resonant-pre-sp-100-s-50-sb-75-se-0-b-m-2/ElevenLabs_2026-04-15T08_43_45_Roger%20-%20Laid-Back%2C%20Casual%2C%20Resonant_pre_sp100_s50_sb75_se0_b_m2.mp3" },
+            { title: "objetivo 2026", color: "#bae1ff", audio: "https://archive.org/download/eleven-labs-2026-04-15-t-08-45-04-roger-laid-back-casual-resonant-pre-sp-100-s-50-sb-75-se-0-b-m-2/ElevenLabs_2026-04-15T08_45_04_Roger%20-%20Laid-Back%2C%20Casual%2C%20Resonant_pre_sp100_s50_sb75_se0_b_m2.mp3" },
+            { title: "locura", color: "#ffffba", audio: "https://archive.org/download/eleven-labs-2026-04-15-t-08-48-08-roger-laid-back-casual-resonant-pre-sp-100-s-50-sb-75-se-0-b-m-2/ElevenLabs_2026-04-15T08_48_08_Roger%20-%20Laid-Back%2C%20Casual%2C%20Resonant_pre_sp100_s50_sb75_se0_b_m2.mp3" },
+            { title: "67 and a merry christmas", color: "#e8baff", audio: "https://archive.org/download/eleven-labs-2026-04-15-t-08-32-24-roger-laid-back-casual-resonant-pre-sp-100-s-50-sb-75-se-0-b-m-2/ElevenLabs_2026-04-15T08_32_24_Roger%20-%20Laid-Back%2C%20Casual%2C%20Resonant_pre_sp100_s50_sb75_se0_b_m2.mp3" },
+            { title: "hombre vaya", color: "#ffcba4", audio: "https://archive.org/download/eleven-labs-2026-04-15-t-08-38-33-roger-laid-back-casual-resonant-pre-s-50-m-2/ElevenLabs_2026-04-15T08_38_33_Roger%20-%20Laid-Back%2C%20Casual%2C%20Resonant_pre_s50_m2.mp3" },
+            { title: "matemáticas", color: "#baffd9", audio: "https://archive.org/download/eleven-labs-2026-04-15-t-08-41-30-roger-laid-back-casual-resonant-pre-sp-100-s-50-sb-75-se-0-b-m-2/ElevenLabs_2026-04-15T08_41_30_Roger%20-%20Laid-Back%2C%20Casual%2C%20Resonant_pre_sp100_s50_sb75_se0_b_m2.mp3" },
+            { title: "ojo", color: "#ffd4e5", audio: "https://archive.org/download/eleven-labs-2026-04-15-t-08-36-37-roger-laid-back-casual-resonant-pre-sp-100-s-50-sb-75-se-0-b-m-2/ElevenLabs_2026-04-15T08_36_37_Roger%20-%20Laid-Back%2C%20Casual%2C%20Resonant_pre_sp100_s50_sb75_se0_b_m2.mp3" },
+            { title: "pocoyó", color: "#c9e8ff", audio: "https://archive.org/download/eleven-labs-2026-04-15-t-08-45-38-roger-laid-back-casual-resonant-pre-sp-100-s-50-sb-75-se-0-b-m-2/ElevenLabs_2026-04-15T08_45_38_Roger%20-%20Laid-Back%2C%20Casual%2C%20Resonant_pre_sp100_s50_sb75_se0_b_m2.mp3" },
+            { title: "fyq", color: "#d4ffb8", audio: "https://archive.org/download/eleven-labs-2026-04-20-t-12-41-05-brian-deep-resonant-and-comforting-eleven-v-3/ElevenLabs_2026-04-20T12_41_05_Brian%20-%20Deep%2C%20Resonant%20and%20Comforting_eleven_v3.mp3" }
+        ];
+
+        const grid = document.getElementById('starGrid');
+        const playerBar = document.getElementById('playerBar');
+        const nowPlayingEl = document.getElementById('nowPlaying');
+        const playPauseBtn = document.getElementById('playPauseBtn');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const progressContainer = document.getElementById('progressContainer');
+        const progressFill = document.getElementById('progressFill');
+        const timeDisplay = document.getElementById('timeDisplay');
+        const pauseIcon = document.getElementById('pauseIcon');
+        const playIcon = document.getElementById('playIcon');
+
+        let audio = new Audio();
+        let currentIndex = -1;
+        let isPlaying = false;
+
+        items.forEach((item, index) => {
+            const container = document.createElement('div');
+            container.className = 'star-container';
+            container.addEventListener('click', () => {
+                playAudio(index);
+                createSparkles(document.querySelectorAll('.star-btn')[index], items[index].color);
+            });
+
+            const label = document.createElement('div');
+            label.className = 'star-label';
+            label.textContent = item.title;
+
+            const btn = document.createElement('button');
+            btn.className = 'star-btn';
+            btn.style.background = item.color;
+
+            const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            icon.setAttribute('class', 'star-icon');
+            icon.setAttribute('viewBox', '0 0 24 24');
+            icon.innerHTML = '<path d="M8 5v14l11-7z"/>';
+
+            btn.appendChild(icon);
+            container.appendChild(label);
+            container.appendChild(btn);
+            grid.appendChild(container);
+        });
+
+        function formatTime(seconds) {
+            if (isNaN(seconds)) return '0:00';
+            const mins = Math.floor(seconds / 60);
+            const secs = Math.floor(seconds % 60);
+            return `${mins}:${secs.toString().padStart(2, '0')}`;
+        }
+
+        function createSparkles(element, color) {
+            const rect = element.getBoundingClientRect();
+            for (let i = 0; i < 8; i++) {
+                const sparkle = document.createElement('div');
+                sparkle.className = 'sparkle';
+                sparkle.style.position = 'fixed';
+                sparkle.style.left = (rect.left + rect.width / 2) + 'px';
+                sparkle.style.top = (rect.top + rect.height / 2) + 'px';
+                sparkle.style.background = color;
+                sparkle.style.setProperty('--tx', (Math.random() - 0.5) * 80 + 'px');
+                sparkle.style.setProperty('--ty', (Math.random() - 0.5) * 80 + 'px');
+                sparkle.style.zIndex = '999';
+                document.body.appendChild(sparkle);
+                setTimeout(() => sparkle.remove(), 600);
+            }
+        }
+
+        function playAudio(index) {
+            const starBtns = document.querySelectorAll('.star-btn');
+            starBtns.forEach(b => b.classList.remove('playing'));
+
+            if (currentIndex === index && isPlaying) {
+                audio.pause();
+                isPlaying = false;
+                updatePlayPauseUI();
+                return;
+            }
+
+            currentIndex = index;
+            audio.src = items[index].audio;
+            audio.load();
+            audio.play().then(() => {
+                isPlaying = true;
+                updatePlayPauseUI();
+                starBtns[index].classList.add('playing');
+                playerBar.classList.add('visible');
+                nowPlayingEl.textContent = '▶ ' + items[index].title;
+            }).catch(err => {
+                console.error('Error playing audio:', err);
+            });
+        }
+
+        function updatePlayPauseUI() {
+            if (isPlaying) {
+                pauseIcon.style.display = 'block';
+                playIcon.style.display = 'none';
+            } else {
+                pauseIcon.style.display = 'none';
+                playIcon.style.display = 'block';
+            }
+        }
+
+        playPauseBtn.addEventListener('click', () => {
+            if (currentIndex === -1) return;
+            if (isPlaying) {
+                audio.pause();
+                isPlaying = false;
+                document.querySelectorAll('.star-btn')[currentIndex].classList.remove('playing');
+            } else {
+                audio.play();
+                isPlaying = true;
+                document.querySelectorAll('.star-btn')[currentIndex].classList.add('playing');
+            }
+            updatePlayPauseUI();
+        });
+
+        prevBtn.addEventListener('click', () => {
+            let prev = currentIndex - 1;
+            if (prev < 0) prev = items.length - 1;
+            playAudio(prev);
+        });
+
+        nextBtn.addEventListener('click', () => {
+            let next = currentIndex + 1;
+            if (next >= items.length) next = 0;
+            playAudio(next);
+        });
+
+        audio.addEventListener('timeupdate', () => {
+            if (audio.duration) {
+                const pct = (audio.currentTime / audio.duration) * 100;
+                progressFill.style.width = pct + '%';
+                timeDisplay.textContent = `${formatTime(audio.currentTime)} / ${formatTime(audio.duration)}`;
+            }
+        });
+
+        audio.addEventListener('ended', () => {
+            isPlaying = false;
+            updatePlayPauseUI();
+            document.querySelectorAll('.star-btn').forEach(b => b.classList.remove('playing'));
+            let next = currentIndex + 1;
+            if (next >= items.length) next = 0;
+            playAudio(next);
+        });
+
+        progressContainer.addEventListener('click', (e) => {
+            if (!audio.duration) return;
+            const rect = progressContainer.getBoundingClientRect();
+            const pct = (e.clientX - rect.left) / rect.width;
+            audio.currentTime = pct * audio.duration;
+        });
+    </script>
+</body>
+</html>
+```
